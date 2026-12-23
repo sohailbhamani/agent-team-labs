@@ -10,9 +10,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/sohailbhamani/agent-team-labs?color=EB691F" alt="MIT license"></a>
 </p>
 
-I run a team of AI agents on my own projects, and they write code every day. These labs are how I work with them, starting with the part I got wrong first.
+I run a team of AI agents on my own projects and they write code every day. These labs are how I set that up, in the order I would do it.
 
-There is no sample app to build. You install the plugin in Claude Code, open a repo you already have, and ask it for an audit.
+There is no sample app. You install the plugin in Claude Code and point it at a repo you already have.
 
 ```
 /plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
@@ -22,7 +22,7 @@ There is no sample app to build. You install the plugin in Claude Code, open a r
   <img src="assets/audit.svg" alt="The audit running on a small repo. It finds a secret scan that checks nothing, actions that can change, and a missing test gate." width="100%">
 </p>
 
-Nothing in your repo changes until you say yes. After the audit it opens one pull request for each thing it fixes, and you review them the way you would review anyone's.
+You approve a plan before anything changes, and each fix comes back as its own pull request.
 
 ## The labs
 
@@ -35,7 +35,7 @@ Nothing in your repo changes until you say yes. After the audit it opens one pul
 | 4 | Memory | What one agent learns, they can all find. *Planned* |
 | 5 | Gather information | Agents watch what's new and feed the rest. *Planned* |
 
-Start with Lab 0. The rest of them assume your repo can catch a bad change without you watching, and mine could not.
+Do Lab 0 first. The other labs need those checks in place.
 
 ## How a change gets through
 
@@ -54,7 +54,7 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> A plugin runs with your permissions, so read it before you install it. This one is [a page of instructions](plugins/ai-ready/skills/ai-ready/SKILL.md) and two Python scripts, with no hooks and no servers.
+> Plugins run with your permissions, so have a look at this one before you install it. It is [a page of instructions](plugins/ai-ready/skills/ai-ready/SKILL.md) and two Python scripts.
 
 ## Feedback
 
