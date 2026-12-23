@@ -147,6 +147,12 @@ def prove(source: Path) -> list[dict]:
     out: list[dict] = []
     with tempfile.TemporaryDirectory(prefix="ai-ready-") as tmp:
         c = Copy(source.resolve(), Path(tmp))
+        # Without its tools a check fails on its own, which would look like a gate working.
+        if c.linked_out:
+            why = "node_modules links to a folder outside this repo, so it can't be copied safely"
+            return [{"what": "hooks", "result": UNSURE, "why": why}]
+        if (c.dir / "package.json").exists() and not (c.dir / "node_modules").exists():
+            return [{"what": "hooks", "result": UNSURE, "why": "install the repo's packages first"}]
         problem = install_hooks(c)
         if problem == "no hooks":
             return [{"what": "hooks", "result": PASSED, "why": "this repo has no hooks to test"}]
@@ -163,11 +169,10 @@ def prove(source: Path) -> list[dict]:
             push_ok = (commit_ok or c.commit("--no-verify")) and c.push()
         except CantTell:
             pass
-        linked = ". node_modules links to a folder outside this repo, so it wasn't copied" if c.linked_out else ""
 
         def check(what, stage, make, branch=None):
             ok = commit_ok if stage == "commit" else push_ok
-            result, why = UNSURE, f"even a harmless {stage} is refused, so run the hooks by hand to see why{linked}"
+            result, why = UNSURE, f"even a harmless {stage} is refused, so run the hooks by hand to see why"
             if ok:
                 try:
                     # A new name each time, or git itself refuses the push and it looks like a gate.
@@ -200,9 +205,8 @@ def main() -> int:
     ap.add_argument("path", type=Path, nargs="?", default=Path("."))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
-    changed = subprocess.run(
-        ["git", "status", "--porcelain"], cwd=a.path, capture_output=True, text=True, check=False
-    ).stdout
+    look = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"]
+    changed = subprocess.run(look, cwd=a.path, capture_output=True, text=True, check=False).stdout
     if changed.strip():
         print("This tests what is committed. Your uncommitted changes are not included.", file=sys.stderr)
     try:
