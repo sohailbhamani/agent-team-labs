@@ -14,8 +14,11 @@ repos:
       - id: check-merge-conflict
       - id: check-yaml
       - id: check-json
+      # These two would run at push as well unless told not to.
       - id: end-of-file-fixer
+        stages: [pre-commit]
       - id: trailing-whitespace
+        stages: [pre-commit]
 
   - repo: https://github.com/gitleaks/gitleaks
     rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
@@ -26,7 +29,8 @@ repos:
       - id: gitleaks
         alias: gitleaks-history
         name: gitleaks (full history)
-        entry: gitleaks git --redact --verbose .
+        # -m also reads merge commits, where a key can be added without showing in either branch.
+        entry: gitleaks git --redact --verbose --log-opts="--all -m" .
         # Without this, adding a key and removing it again before you push skips the scan.
         always_run: true
         stages: [pre-push]
@@ -34,7 +38,7 @@ repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: 580f4ecf88124e8226fb96231fe92f115d14b339 # v0.17.8
     hooks:
-      - id: ruff
+      - id: ruff-check
         args: [--fix]
       - id: ruff-format
 

@@ -56,8 +56,8 @@ flowchart LR
 > [!IMPORTANT]
 > A plugin runs with your permissions, so read it before you install it. This one is [a page of instructions](plugins/ai-ready/skills/ai-ready/SKILL.md) and two Python scripts, with no hooks and no servers.
 
-## Has a gate ever fooled you?
+## Feedback
 
-Several of mine looked fine for months and did nothing. If that has happened to you, [send me the smallest config that shows it](https://github.com/sohailbhamani/agent-team-labs/issues/new?template=looked-fine.yml) and I will teach the audit to catch it.
+If the audit gets something wrong on your repo, or misses a problem you know is there, [open an issue](https://github.com/sohailbhamani/agent-team-labs/issues/new?template=audit-problem.yml) and include the config file it got wrong. Questions are welcome in [Discussions](https://github.com/sohailbhamani/agent-team-labs/discussions).
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Discussions](https://github.com/sohailbhamani/agent-team-labs/discussions) · [MIT license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

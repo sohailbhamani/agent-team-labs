@@ -1,0 +1,22 @@
+name: Audit problem
+description: The audit got something wrong, or missed a real problem
+labels: [audit]
+body:
+  - type: textarea
+    id: said
+    attributes:
+      label: What did the audit say?
+    validations:
+      required: true
+  - type: textarea
+    id: really
+    attributes:
+      label: What is really happening?
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: The config file it got wrong
+      description: Remove anything private first.
+      render: yaml
