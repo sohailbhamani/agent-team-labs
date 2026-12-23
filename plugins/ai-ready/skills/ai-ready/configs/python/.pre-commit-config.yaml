@@ -9,7 +9,8 @@ repos:
       - id: no-commit-to-branch
         args: [--branch, main]
       - id: check-added-large-files
-        args: [--maxkb=500]
+        # --enforce-all, or it checks nothing in CI, where no file is newly added.
+        args: [--maxkb=500, --enforce-all]
       - id: detect-private-key
       - id: check-merge-conflict
       - id: check-yaml

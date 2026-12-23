@@ -134,6 +134,10 @@ def test_secret_added_inside_a_merge_is_found(repo):  # noqa: F811
         ("{run: pytest, if: false}", "missing"),
         ("{run: pytest, if: \"github.event_name == 'push'\"}", "unknown"),
         ("run: make ci", "unknown"),
+        ("run: pytest --version", "missing"),
+        ("run: pytest --collect-only -q", "missing"),
+        ("run: pytest | tee log", "unknown"),
+        ("{run: pytest | tee log, shell: bash}", "ok"),
         ("run: make test", "ok"),
         ("run: uv run --frozen pytest -q", "ok"),
     ],
@@ -225,9 +229,62 @@ def test_yaml_bomb(repo):  # noqa: F811
 
 def test_dependabot_with_its_own_branch_names(repo, monkeypatch):  # noqa: F811
     d = repo({".github/dependabot.yml": "updates:\n- package-ecosystem: npm\n  open-pull-requests-limit: 1\n"})
-    for ref, status in (("dependabot-npm_and_yarn-lodash-4", "broken"), ("renamed", "unknown")):
+    for ref, status in (("dependabot-npm_and_yarn-lodash-4", "at its limit"), ("renamed", "couldn't match")):
         pr = {"user": {"login": "dependabot[bot]"}, "head": {"ref": ref}}
         monkeypatch.setattr(A, "gh", lambda p, pr=pr: (True, [pr]) if "/pulls" in p else (False, "Not Found"))
         r = {c.id: c for c in A.check_github(A.Repo(d), "o/r", {})}
-        assert r["deps-stuck"].status == status
+        assert status in r["deps-stuck"].detail
         assert r["alerts"].status == "unknown"
+
+
+# ---- final cross-model review
+
+
+@pytest.mark.parametrize(
+    "cmd,status", [("gitleaks dir .", "broken"), ("gitleaks git .", "ok"), ("gitleaks detect --no-git", "broken")]
+)
+def test_history_scan_must_read_history(repo, cmd, status):  # noqa: F811
+    assert result(repo({".husky/pre-push": cmd + "\n"}))["push-secrets"].status == status
+    body = f"    steps:\n    - {{uses: actions/checkout@v7, with: {{fetch-depth: 0}}}}\n    - run: {cmd}\n"
+    assert ci(repo, body, "ci")["ci-secrets"].status == status
+
+
+def test_build_before_a_later_check_in_the_same_job(repo):  # noqa: F811
+    steps = "    steps: [{run: npm test}, {run: npm run build}, {run: npm audit}]\n"
+    assert ci(repo, steps)["ci-build"].status == "broken"
+
+
+def test_one_green_workflow_does_not_hide_a_red_one(repo, monkeypatch):  # noqa: F811
+    def runs(*pairs):
+        return {
+            "workflow_runs": [
+                {"head_sha": "a", "path": f".github/workflows/{n}.yml", "conclusion": c} for n, c in pairs
+            ]
+        }
+
+    for data, status in (
+        (runs(("security", "success"), ("ci", "failure")), "broken"),
+        (runs(("security", "skipped"), ("ci", "success")), "ok"),
+        (runs(("security", "success"), ("ci", None)), "unknown"),
+    ):
+        monkeypatch.setattr(A, "gh", lambda p, d=data: (True, d) if "/runs" in p else (False, ""))
+        r = {c.id: c for c in A.check_github(A.Repo(repo({}, status)), "o/r", {})}
+        assert r["main-green"].status == status
+
+
+def test_a_hook_that_hangs_is_not_a_gate(tmp_path, monkeypatch):
+    c = P.Copy(make(tmp_path, GOOD_COMMIT, GOOD_PUSH), tmp_path / "t" if (tmp_path / "t").mkdir() is None else tmp_path)
+    monkeypatch.setattr(c, "run", lambda cmd, cwd: subprocess.CompletedProcess(cmd, 127, "", "TimeoutExpired"))
+    with pytest.raises(P.CantTell):
+        c.push()
+
+
+def test_linked_package_outside_the_repo_is_not_reachable(tmp_path):
+    outside = tmp_path / "shared"
+    outside.mkdir()
+    hook = "#!/bin/sh\necho x > node_modules/shared/written 2>/dev/null\nexit 0\n"
+    d = make(tmp_path, hook, hook)
+    (d / "node_modules").mkdir()
+    (d / "node_modules/shared").symlink_to(outside)
+    P.prove(d)
+    assert not (outside / "written").exists()

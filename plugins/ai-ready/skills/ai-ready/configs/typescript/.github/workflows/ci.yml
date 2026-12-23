@@ -37,7 +37,8 @@ jobs:
           cache: npm
       - run: npm ci
       # gitleaks has its own job. The block on committing to main would always fail on main.
-      - run: SKIP=gitleaks,no-commit-to-branch uvx pre-commit@4.7.0 run --all-files --show-diff-on-failure
+      # No --show-diff-on-failure: it would print the changed lines, secrets included.
+      - run: SKIP=gitleaks,no-commit-to-branch uvx pre-commit@4.7.0 run --all-files
 
   secrets:
     name: Secret scan, full history

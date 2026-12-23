@@ -154,7 +154,7 @@ def test_stuck_dependabot(repo, monkeypatch):
 
     monkeypatch.setattr(A, "gh", fake)
     r = {c.id: c for c in A.check_github(A.Repo(d), "o/r", {"default_branch": "main"})}
-    assert r["deps-stuck"].status == "broken"
+    assert r["deps-stuck"].status == "unknown"
     assert r["alerts"].status == "missing"
 
 

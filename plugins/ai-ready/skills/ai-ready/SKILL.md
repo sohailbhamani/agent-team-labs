@@ -61,7 +61,7 @@ For each gate, on its own branch:
 
 1. Start from the config here for that language and fit it to the repo: its real commands, versions and folders. Read the comments, they explain why each odd-looking line is there.
 2. Run it on the whole repo. Fix the easy failures. For the rest, list them and ask. Don't hide them.
-3. **Prove it:**
+3. **Prove it.** Commit on the local branch first, because it only tests what is committed:
 
    ```bash
    uv run "${CLAUDE_SKILL_DIR}/scripts/prove.py" .

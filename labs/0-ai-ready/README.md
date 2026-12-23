@@ -58,7 +58,7 @@ The pre-commit config is in the repo, but the hooks themselves sit in `.git` and
 
 ### Dependabot
 
-Dependabot stops opening pull requests once too many are already open. The limit on mine was 5, and most of the repos had 5 to 7 sitting there from around June, so it had gone quiet months earlier. I cleared them out and the next batch was 79 pull requests in one day. The agents rolled those into 22, one per repo, and tested and merged them that way.
+Dependabot stops opening version updates once too many are already open. Security fixes have a separate limit. Mine was set to 5, and most of the repos had 5 to 7 sitting there from around June, so it had gone quiet months earlier. I cleared them out and the next batch was 79 pull requests in one day. The agents rolled those into 22, one per repo, and tested and merged them that way.
 
 I would also read the advisory before taking the version somebody hands you. For a cross-spawn vulnerability my agents were told to go to 8.0.0, a new major version. One of them looked it up and the fix had landed in 7.1.0.
 
@@ -66,7 +66,7 @@ I would also read the advisory before taking the version somebody hands you. For
 
 I kept getting failure emails about main when nothing was broken. Two pull requests had merged close together and the second run cancelled the first. I still cancel old runs on branches, just not on main.
 
-I also had a condition in a workflow that was supposed to keep pull requests from forks off my own runners. A fork runs its own copy of the workflow file, so anybody could have deleted that line. It has to be turned off in the repo settings.
+I also had a condition in a workflow that was supposed to keep pull requests from forks off my own runners. A pull request can change the workflow that checks it, so anybody could have deleted that line. On a private repo you can turn off workflows from forks in the settings, and I would keep your own runners away from public repos completely.
 
 ## Test the gates
 
@@ -76,7 +76,7 @@ CI needs an actual pull request. Open one with a test that fails and see if GitH
 
 ## Before you rely on it
 
-GitHub's free plan has no branch protection on private repos, and that covers most of mine. On those I just don't merge until CI is green. If you are the admin you can turn any of this off anyway, so it mostly protects you from mistakes and from your agents.
+GitHub's free plan has no branch protection on private repos, and that covers most of mine. On those I just don't merge until CI is green. On my own repos I can also change the rules whenever I like, so they mostly protect me from mistakes and from my agents.
 
 The audit reads config files and it will get some things wrong. Claude is told to go look before it reports a problem, and anything it can't work out comes back as "check this".
 
