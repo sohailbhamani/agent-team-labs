@@ -131,6 +131,8 @@ def test_secret_added_inside_a_merge_is_found(repo):  # noqa: F811
         ("run: pip install pytest && pytest", "ok"),
         ("run: pytest || echo failed", "broken"),
         ("run: pytest || exit 1", "ok"),
+        ("run: pytest && coverage report || true", "broken"),
+        ("run: git ls-files | xargs pytest", "ok"),
         ("{run: pytest, if: false}", "missing"),
         ("{run: pytest, if: \"github.event_name == 'push'\"}", "unknown"),
         ("run: make ci", "unknown"),
@@ -254,12 +256,14 @@ def test_dependabot_with_its_own_branch_names(repo, monkeypatch):  # noqa: F811
         ("gitleaks detect --no-git", "broken"),
         ("gitleaks --config x.toml git .", "ok"),
         ("gitleaks version", "missing"),
+        ("gitleaks detect --no-git=true", "broken"),
+        ('"$GITLEAKS" git .', "ok"),
     ],
 )
 def test_history_scan_must_read_history(repo, cmd, status):  # noqa: F811
     if status != "missing":
         assert result(repo({".husky/pre-push": cmd + "\n"}))["push-secrets"].status == status
-    body = f"    steps:\n    - {{uses: actions/checkout@v7, with: {{fetch-depth: 0}}}}\n    - run: {cmd}\n"
+    body = f"    steps:\n    - {{uses: actions/checkout@v7, with: {{fetch-depth: 0}}}}\n    - run: '{cmd}'\n"
     assert ci(repo, body, "ci")["ci-secrets"].status == status
 
 
@@ -336,3 +340,8 @@ def test_prove_needs_the_repos_tools(tmp_path):
     git(d, "add", "-A")
     git(d, "commit", "-qm", "js")
     assert results(d) == [P.UNSURE]
+
+
+def test_colon_in_a_workflow_file_name(repo):  # noqa: F811
+    d = repo({".github/workflows/ci:tests.yml": "on: pull_request\njobs: {t: {steps: [{run: pytest}]}}\n"})
+    assert result(d)["ci-tests"].status == "ok"

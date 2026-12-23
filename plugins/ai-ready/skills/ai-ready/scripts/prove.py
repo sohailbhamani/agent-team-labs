@@ -147,17 +147,18 @@ def prove(source: Path) -> list[dict]:
     out: list[dict] = []
     with tempfile.TemporaryDirectory(prefix="ai-ready-") as tmp:
         c = Copy(source.resolve(), Path(tmp))
+        problem = install_hooks(c)
+        if problem == "no hooks":
+            return [{"what": "hooks", "result": PASSED, "why": "this repo has no hooks to test"}]
+        if problem:
+            return [{"what": "hooks", "result": UNSURE, "why": problem}]
+
         # Without its tools a check fails on its own, which would look like a gate working.
         if c.linked_out:
             why = "node_modules links to a folder outside this repo, so it can't be copied safely"
             return [{"what": "hooks", "result": UNSURE, "why": why}]
         if (c.dir / "package.json").exists() and not (c.dir / "node_modules").exists():
             return [{"what": "hooks", "result": UNSURE, "why": "install the repo's packages first"}]
-        problem = install_hooks(c)
-        if problem == "no hooks":
-            return [{"what": "hooks", "result": PASSED, "why": "this repo has no hooks to test"}]
-        if problem:
-            return [{"what": "hooks", "result": UNSURE, "why": problem}]
 
         # A harmless change must get through, or "stopped" would mean nothing.
         harmless = ("prove-harmless.txt", "harmless\n")

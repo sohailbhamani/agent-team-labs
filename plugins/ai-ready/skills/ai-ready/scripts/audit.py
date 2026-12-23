@@ -48,7 +48,7 @@ BUILD = re.compile(r"(?:npm|pnpm|yarn) run build|docker build|python3? -m build|
 # Asking a tool for its version, or listing tests, checks nothing.
 IDLE = re.compile(
     r"\s--(?:version|help|collect-only|co)\b|\s-V\s*$"
-    r"|(?:gitleaks|trufflehog|osv-scanner|trivy|snyk)[\"']?\s+(?:version|help)\s*$"
+    r"|(?:gitleaks|trufflehog|osv-scanner|trivy|snyk|ruff)[\"']?\s+(?:version|help)\s*$"
 )
 # Installing a tool, or downloading it, is not running it.
 SETUP = re.compile(
@@ -250,8 +250,16 @@ def excused(job: dict, step: dict, pattern: re.Pattern) -> bool:
     """True if this step can fail without failing the run."""
     if job.get("continue-on-error") or step.get("continue-on-error"):
         return True
+    raw = str(step.get("run", "")).replace("\\\n", " ").splitlines()
+
+    def swallowed(command: str) -> bool:
+        # Look at the rest of the line too: in `a && b || true` neither one can fail.
+        line = next((ln for ln in raw if command.strip() in ln), command)
+        rest = line[line.find(command.strip()) :].split(";")[0]
+        return bool(re.search(r"\|\|(?!\s*exit [1-9])", rest))
+
     found = commands(step, pattern)
-    return bool(found) and all(re.search(r"\|\|(?!\s*exit [1-9])", c) for c in found)
+    return bool(found) and all(map(swallowed, found))
 
 
 def default_shell(level: dict) -> str | None:
@@ -267,15 +275,15 @@ def piped(wf: dict, job: dict, step: dict, pattern: re.Pattern) -> bool:
     if shell == "bash" or "pipefail" in shell + str(step.get("run")):
         return False
     found = commands(step, pattern)
-    return bool(found) and all(re.search(r"(?<!\|)\|(?!\|)", c) for c in found)
+    return bool(found) and all(re.search(r"(?<!\|)\|(?!\|)", c[pattern.search(c).start() :]) for c in found)  # type: ignore[union-attr]
 
 
 def reads_history(text: str) -> bool:
     """True if gitleaks reads commits here. `gitleaks dir` only reads the files that are there now."""
     if "gitleaks-action" in text:
         return True
-    for line in re.split(r"\n|&&|;", text.replace("\\\n", " ")):
-        words = line.partition("gitleaks")[2].split()
+    for line in re.split(r"\n|&&|;", text.lower().replace("\\\n", " ")):
+        words = line.partition("gitleaks")[2].replace("=true", "").split()
         mode = next((w for w in words if w in ("git", "detect", "dir", "directory", "file", "protect", "stdin")), None)
         if mode in ("git", "detect") and not {"--no-git", "--staged", "--pre-commit"} & set(words):
             return True
@@ -508,7 +516,7 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
                     "Remove continue-on-error or the `||` part.",
                 )
             )
-        elif all(excused(j, s, pattern) or piped(pr[n.split(":", 1)[0]], j, s, pattern) for n, j, s in hits):
+        elif all(excused(j, s, pattern) or piped(pr[n.rsplit(":", 1)[0]], j, s, pattern) for n, j, s in hits):
             out.append(
                 Check(
                     cid,
@@ -557,12 +565,12 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
     if not builds:
         out.append(Check("ci-build", gate, "na", "no build step found"))
     else:
-        checks = [(*n.split(":", 1), s) for p in (TESTS, SECRETS, DEP_AUDIT) for n, _, s in find(p)]
+        checks = [(*n.rsplit(":", 1), s) for p in (TESTS, SECRETS, DEP_AUDIT) for n, _, s in find(p)]
 
         def waits(hit):
             """Every check runs earlier: in a job this one needs, or in a step above it."""
             name, job, step = hit
-            wf, jname = name.split(":", 1)
+            wf, jname = name.rsplit(":", 1)
             todo, seen = list(map(str, as_list(job.get("needs")))), set()
             while todo:
                 n = todo.pop()
@@ -577,7 +585,7 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
             # A job can't wait for another workflow, so only this one counts.
             return all(id(s) in above if j == jname else j in seen for w, j, s in checks if w == wf)
 
-        apart = {w for w, _, _ in checks} - {n.split(":", 1)[0] for n, _, _ in builds}
+        apart = {w for w, _, _ in checks} - {n.rsplit(":", 1)[0] for n, _, _ in builds}
         if not all(map(waits, builds)):
             why, fix = "build doesn't wait for every check", "Add `needs:` with every check job."
             out.append(Check("ci-build", gate, "broken", why, fix))
