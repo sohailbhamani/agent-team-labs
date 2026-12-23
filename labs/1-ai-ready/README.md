@@ -1,5 +1,7 @@
 # Lab 1. Get your repo ready for agents
 
+https://github.com/user-attachments/assets/0605d020-1dfb-417f-9b9f-d5074c55e393
+
 Back in September I went through all 42 of my own repos to see what was checking the code. These are personal projects and none of it is from work.
 
 | | Repos that had it |
