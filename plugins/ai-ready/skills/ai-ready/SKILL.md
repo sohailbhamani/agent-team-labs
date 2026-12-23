@@ -7,7 +7,7 @@ description: Audit a repo and make it ready for AI agents - commit and push hook
 
 Agents write code faster than anyone can check by eye, so the repo has to do the checking. You audit it, explain what you found, then fix it one gate at a time in small pull requests.
 
-This folder is `${CLAUDE_SKILL_DIR}`. The scripts are in `scripts/`. Our configs are in `configs/python/`, `configs/typescript/` and `configs/AGENTS.md`.
+This folder is `${CLAUDE_SKILL_DIR}`. The scripts are in `scripts/`. Ready-made configs are in `configs/python/`, `configs/typescript/` and `configs/AGENTS.md`.
 
 ## Rules
 
@@ -15,7 +15,7 @@ This folder is `${CLAUDE_SKILL_DIR}`. The scripts are in `scripts/`. Our configs
 - **Never show or open a secret.** The audit prints a file and line only. Don't read that line: whatever you read is sent to the model. Never read `.env`.
 - Don't push, open a pull request or change a GitHub setting without a yes for that step.
 - Never use `--no-verify`, ignore a failure or switch a check off to get to green.
-- Keep what already works. Add to the tools the repo has. Don't replace them with ours.
+- Keep what already works. Add to the tools the repo has. Don't swap them for the ones here.
 
 ## 1. Audit
 
@@ -56,7 +56,7 @@ Get a yes on the plan before changing anything.
 
 For each gate, on its own branch:
 
-1. Start from our config for the language and fit it to the repo: its real commands, versions and folders. Read the comments, they explain why each odd-looking line is there.
+1. Start from the config here for that language and fit it to the repo: its real commands, versions and folders. Read the comments, they explain why each odd-looking line is there.
 2. Run it on the whole repo. Fix the easy failures. For the rest, list them and ask. Don't hide them.
 3. **Prove it:**
 

@@ -10,9 +10,9 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/sohailbhamani/agent-team-labs?color=EB691F" alt="MIT license"></a>
 </p>
 
-How we work with a team of AI agents on real code, one step at a time. It all comes from a year of running one, including what broke.
+I run a team of AI agents on my own projects, and they write code every day. These labs are how I work with them, starting with the part I got wrong first.
 
-You don't follow along on a toy app. Install this in Claude Code, open your own repo, and ask:
+There is no sample app to build. You install the plugin in Claude Code, open a repo you already have, and ask it for an audit.
 
 ```
 /plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
@@ -22,7 +22,7 @@ You don't follow along on a toy app. Install this in Claude Code, open your own 
   <img src="assets/audit.svg" alt="The audit running on a small repo. It finds a secret scan that checks nothing, actions that can change, and a missing test gate." width="100%">
 </p>
 
-Then it fixes what it found, one pull request at a time. You review each one.
+Nothing in your repo changes until you say yes. After the audit it opens one pull request for each thing it fixes, and you review them the way you would review anyone's.
 
 ## The labs
 
@@ -35,7 +35,7 @@ Then it fixes what it found, one pull request at a time. You review each one.
 | 4 | Memory | What one agent learns, they can all find. *Planned* |
 | 5 | Gather information | Agents watch what's new and feed the rest. *Planned* |
 
-Start with Lab 0. Without it, the others are a shot in the dark.
+Start with Lab 0. The rest of them assume your repo can catch a bad change without you watching, and mine could not.
 
 ## How a change gets through
 
@@ -54,10 +54,10 @@ flowchart LR
 ```
 
 > [!IMPORTANT]
-> A plugin gives Claude instructions that run with your permissions, so read it first. This one is [one page of instructions](plugins/ai-ready/skills/ai-ready/SKILL.md) and two Python scripts. It has no hooks and no servers.
+> A plugin runs with your permissions, so read it before you install it. This one is [a page of instructions](plugins/ai-ready/skills/ai-ready/SKILL.md) and two Python scripts, with no hooks and no servers.
 
 ## Has a gate ever fooled you?
 
-[Tell us about it.](https://github.com/sohailbhamani/agent-team-labs/issues/new?template=looked-fine.yml) If it looked fine and wasn't, we want the audit to catch it.
+Several of mine looked fine for months and did nothing. If that has happened to you, [send me the smallest config that shows it](https://github.com/sohailbhamani/agent-team-labs/issues/new?template=looked-fine.yml) and I will teach the audit to catch it.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Discussions](https://github.com/sohailbhamani/agent-team-labs/discussions) · [MIT license](LICENSE)

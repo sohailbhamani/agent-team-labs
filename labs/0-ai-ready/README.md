@@ -1,6 +1,6 @@
 # Lab 0. Get your repo ready for agents
 
-We run a team of AI agents that write code every day. In September we audited our own repos. These are personal projects, not an employer's, and there were 42 of them.
+In September I audited every repo I own. These are my personal projects, not an employer's, and there are 42 of them.
 
 | | Repos that had it |
 |---|---|
@@ -8,33 +8,31 @@ We run a team of AI agents that write code every day. In September we audited ou
 | Checks at push | 7 of 42 |
 | CI | 26 of 42 |
 
-Vulnerability alerts were off on all of them. A scan found 283 known problems in our dependencies, and 122 were high or critical.
+GitHub's vulnerability alerts were switched off on all of them. When I scanned the dependencies I found 283 known problems, and 122 of those were rated high or critical. My agents had been writing code in those repos the whole time.
 
-Agents were already working in those repos.
+An agent writes code faster than I can read it, so the repo has to be able to catch a bad change without me. I had been building on top of repos that could not do that. This lab is how I fixed it, and every other lab depends on it.
 
-An agent writes code faster than you can read it. If the repo can't catch a bad change by itself, nobody will. Everything else in this series depends on this lab.
+## Run it on your repo
 
-## Do it
-
-In Claude Code:
+Install the plugin in Claude Code.
 
 ```
 /plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
 ```
 
-Then open your own repo and say:
+Then open your repo and ask for what you want.
 
 > Audit this repo and make it ready for agents.
 
-Claude checks every gate and tells you what's working, what only looks like it's working, and what's missing. Then it fixes them one pull request at a time. You review each one.
+Claude goes through every gate and tells you which ones work, which ones only look like they work, and which ones are missing. Once you agree to a plan, it fixes them one pull request at a time.
 
-You need git and [uv](https://docs.astral.sh/uv/). [gitleaks](https://github.com/gitleaks/gitleaks) lets it scan your history, and a logged-in [GitHub CLI](https://cli.github.com/) lets it check your branch rules. The configs cover Python and JavaScript or TypeScript.
+You need git and [uv](https://docs.astral.sh/uv/). If you also have [gitleaks](https://github.com/gitleaks/gitleaks) it can scan your history for leaked keys, and if the [GitHub CLI](https://cli.github.com/) is logged in it can check your branch rules. The configs cover Python, JavaScript and TypeScript.
 
-Only want the audit? It's [one script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py). It changes nothing and doesn't run your code.
+If you only want the audit, it is [a single script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py) that changes nothing and never runs your code.
 
 ## The gates
 
-The earlier you catch something, the cheaper it is.
+A bad change is cheapest to stop at the first gate it reaches.
 
 | Gate | What it stops |
 |---|---|
@@ -42,47 +40,47 @@ The earlier you catch something, the cheaper it is.
 | **Commit**, seconds | Secrets, `.env` files, bad formatting, type errors, commits to main |
 | **Push**, a minute or two | Secrets anywhere in the history, broken tests |
 | **CI**, every pull request | The same checks again, plus a dependency audit. Build runs only if everything else passes |
-| **Review** | A different model from the one that wrote the code, then a person |
-| **Merge** | Red pull requests. Then keep watching main |
+| **Review** | Mistakes the author can't see. A different model reads it, then a person |
+| **Merge** | Red pull requests |
 | **Every week** | Old dependencies. New releases wait 7 days. Dependabot's security fixes don't |
 
-Hooks are for speed. CI is the real gate, because a hook can be skipped or never installed. But CI only counts if GitHub **requires** it. Otherwise a red pull request still merges.
+The hooks at commit and push are there to give you a fast answer. CI is the gate that counts, because anyone can skip a hook or never install it. Even CI only counts when GitHub is set to require it, and without that setting a red pull request still merges.
 
 ## What looked fine and wasn't
 
-Every one of these fooled us.
+Every one of these fooled me.
 
-**The secret scan at push scanned nothing.** The standard gitleaks hook looks at staged files. When you push, nothing is staged. It passed every time. While testing this lab, we found it again in one of our own repos. [The fix](../../plugins/ai-ready/skills/ai-ready/configs/python/.pre-commit-config.yaml) is a second hook that scans the history.
+**The secret scan at push scanned nothing.** The standard gitleaks hook looks at staged files, and by the time you push nothing is staged. Mine passed every time. I was testing this lab when I found the same mistake again in another repo of mine. [The fix](../../plugins/ai-ready/skills/ai-ready/configs/python/.pre-commit-config.yaml) is a second hook that reads the history.
 
-**The fix had a hole too.** Our second hook was skipped when a push changed no files overall. Add a key, remove it in the next commit, push, and the key goes up with nothing scanned. It needs `always_run: true`. A reviewer caught this one while we were writing this page.
+**The fix had a hole in it too.** That second hook gets skipped when a push changes no files overall. If you add a key, remove it in the next commit and then push, the key goes up and nothing looks at it. The hook needs `always_run: true`, and I only know that because a reviewer caught it while I was putting this page together.
 
-**The hooks were in the repo but not installed.** The config file is shared. The installed hooks are not. Every new copy of the repo needs `pre-commit install`, and that includes every copy an agent makes.
+**The hooks were in the repo and not installed.** Git shares the config file but not the hooks themselves. Every new copy needs `pre-commit install`, and that includes every copy an agent makes for itself.
 
-**Dependabot had quietly stopped.** It has a limit on open pull requests. Ours was 5, and we had 5 to 7 sitting there since June. It opened nothing new for months.
+**Dependabot had stopped and never said so.** It will only keep so many pull requests open at once. My limit was 5, and most of my repos had 5 to 7 old ones sitting there since June, so nothing new had been opened for months.
 
-**Then it wasn't quiet.** When we cleared the way, 79 update pull requests landed in one day. We combined them into one tested pull request per repo, 22 in all.
+**Clearing the backlog made a bigger one.** Once those were out of the way, 79 update pull requests landed in a single day. I had them combined into one tested pull request per repo, which brought it down to 22.
 
-**Main went red and nothing was broken.** Merging two pull requests in a row cancelled the first CI run on main. Cancel old runs on branches, never on main.
+**Main was red and nothing was broken.** When two pull requests merged back to back, the second CI run cancelled the first one. Cancelling old runs makes sense on a branch and never on main.
 
-**The alert named the wrong version.** It told us to jump to a new major version. The real fix was a small update in the version we already had. Read the advisory first.
+**The alert named the wrong version.** An alert went out telling my agents to jump a full major version. One of them read the advisory and found the real fix was a small update to the version I already had.
 
-**A rule in the workflow didn't protect us from forks.** We had a line that skipped CI for pull requests from outside. But a fork runs its own copy of that file and can delete the line. The real control is in GitHub's settings.
+**A line in the workflow was not protecting me from forks.** I had a condition that skipped CI for outside pull requests. A fork runs its own copy of that file, so it can delete the condition. The control that works is in GitHub's settings.
 
 ## Prove it
 
-A gate you haven't seen stop something is a guess. The skill makes a throwaway copy of your repo whose only remote is a folder on your machine. It plants a fake secret, a `.env` and a failing test, and shows you what got caught.
+I don't trust a gate until I have watched it stop something. The skill makes a throwaway copy of your repo whose only remote is a folder on your machine, plants a fake secret, a `.env` and a failing test in it, and shows you which ones got caught.
 
-It runs your repo's own hooks and tests, with your access and your network. Only use it on code you trust.
+It runs your repo's own hooks and tests with your access and your network, so only use it on code you trust.
 
-For CI, open a small pull request with a failing test. If you can merge it, you don't have a gate.
+For CI, open a small pull request with a failing test in it. If GitHub lets you merge it, you don't have a gate yet.
 
 ## Know the limits
 
-- **Private repo on GitHub's free plan?** You can't protect main. Hooks and CI are all you have, and nothing forces them. That's most of our repos. We merge only on green because we agreed to.
-- **An admin can switch any of this off.** It protects you from mistakes and from agents, not from the owner.
-- **Trick instructions can hide in code.** The skill is told to ignore them. That lowers the risk. It doesn't remove it.
-- **The audit reads your config files.** It can be wrong, so Claude is told to confirm what it finds. When it can't tell, it says "check this".
-- **Your code goes to Claude,** the same as any Claude Code session. The scan prints file names and line numbers, never the secret.
+- **A private repo on GitHub's free plan can't protect main.** Most of mine are in that position. Hooks and CI still help, but nothing forces anyone to wait for them. I merge on green because I decided to, not because GitHub makes me.
+- **An admin can switch all of this off.** It protects you from mistakes and from agents. It can't protect a repo from its owner.
+- **Instructions can be hidden in code.** The skill is told to ignore them, which lowers the risk and does not remove it.
+- **The audit can be wrong.** It reads your config files, so Claude is told to confirm what it finds. When it can't tell, it says "check this".
+- **Your code goes to Claude,** the same as it does in any Claude Code session. The scan prints file names and line numbers and never the secret itself.
 
 ## Copy the configs
 
@@ -90,4 +88,4 @@ For CI, open a small pull request with a failing test. If you can merge it, you 
 - [JavaScript and TypeScript](../../plugins/ai-ready/skills/ai-ready/configs/typescript)
 - [AGENTS.md](../../plugins/ai-ready/skills/ai-ready/configs/AGENTS.md)
 
-Next is Lab 1. Agents find a vulnerability, fix it, and a different agent reviews it.
+Lab 1 comes next. In that one, agents find a vulnerability and fix it, and a different agent reviews the work.
