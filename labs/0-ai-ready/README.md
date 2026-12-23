@@ -28,7 +28,15 @@ It audits first and shows you what it found. The useful part is usually a check 
 
 You will need git and [uv](https://docs.astral.sh/uv/). With [gitleaks](https://github.com/gitleaks/gitleaks) installed it can look through your history for keys, and with the [GitHub CLI](https://cli.github.com/) logged in it can read your branch protection settings. There are configs for Python and for JavaScript and TypeScript, since that is what my repos are written in.
 
-The audit is [one Python script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py) if you would rather run that by itself. It reads files and doesn't run your code.
+### Without the plugin
+
+The audit is [one Python script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py) and you can run it by itself from inside your repo. It reads files and doesn't run your code.
+
+```
+uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plugins/ai-ready/skills/ai-ready/scripts/audit.py .
+```
+
+You get the same list of problems. The plugin is what fixes them.
 
 ## The gates
 
