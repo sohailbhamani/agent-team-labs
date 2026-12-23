@@ -35,6 +35,16 @@ class CantTell(Exception):
     pass
 
 
+def links_out(folder: Path, root: Path) -> bool:
+    """True if anything in folder links outside root, such as a package added with `npm link`."""
+    for p in folder.rglob("*"):
+        if p.is_symlink():
+            target = os.readlink(p)
+            if os.path.isabs(target) or not (p.parent / target).resolve().is_relative_to(root):
+                return True
+    return False
+
+
 class Copy:
     def __init__(self, source: Path, tmp: Path):
         self.dir, self.remote = tmp / "copy", tmp / "remote.git"
@@ -50,7 +60,8 @@ class Copy:
         for k, v in {"user.name": "prove", "user.email": "prove@example.com", "commit.gpgsign": "false"}.items():
             self.must(["git", "config", k, v], self.dir)
         # A copy, never a link: tools write into this folder.
-        if (source / "node_modules").is_dir() and not (self.dir / "node_modules").exists():
+        self.linked_out = links_out(source / "node_modules", source)
+        if (source / "node_modules").is_dir() and not self.linked_out and not (self.dir / "node_modules").exists():
             shutil.copytree(source / "node_modules", self.dir / "node_modules", symlinks=True)
             (self.dir / ".git/info").mkdir(exist_ok=True)
             with (self.dir / ".git/info/exclude").open("a") as f:
@@ -90,11 +101,17 @@ class Copy:
         if self.git("diff", "--cached", "--quiet").returncode != 1:
             raise CantTell("couldn't stage the change")
 
+    def through(self, *args) -> bool:
+        code = self.git(*args).returncode
+        if code == 127:  # timed out or never started, which is not the same as being stopped
+            raise CantTell(f"git {args[0]} didn't finish")
+        return code == 0
+
     def commit(self, *flags) -> bool:
-        return self.git("commit", "-q", "-m", "prove", *flags).returncode == 0
+        return self.through("commit", "-q", "-m", "prove", *flags)
 
     def push(self) -> bool:
-        return self.git("push", "-q", "origin", "HEAD").returncode == 0
+        return self.through("push", "-q", "origin", "HEAD")
 
 
 def failing_test(c: Copy) -> tuple[str, str]:
@@ -140,12 +157,17 @@ def prove(source: Path) -> list[dict]:
         harmless = ("prove-harmless.txt", "harmless\n")
         c.fresh("prove-harmless")
         c.add(*harmless)
-        commit_ok = c.commit()
-        push_ok = (commit_ok or c.commit("--no-verify")) and c.push()
+        commit_ok = push_ok = False
+        try:
+            commit_ok = c.commit()
+            push_ok = (commit_ok or c.commit("--no-verify")) and c.push()
+        except CantTell:
+            pass
+        linked = ". node_modules links to a folder outside this repo, so it wasn't copied" if c.linked_out else ""
 
         def check(what, stage, make, branch=None):
             ok = commit_ok if stage == "commit" else push_ok
-            result, why = UNSURE, f"even a harmless {stage} is refused, so run the hooks by hand to see why"
+            result, why = UNSURE, f"even a harmless {stage} is refused, so run the hooks by hand to see why{linked}"
             if ok:
                 try:
                     # A new name each time, or git itself refuses the push and it looks like a gate.
@@ -178,6 +200,11 @@ def main() -> int:
     ap.add_argument("path", type=Path, nargs="?", default=Path("."))
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
+    changed = subprocess.run(
+        ["git", "status", "--porcelain"], cwd=a.path, capture_output=True, text=True, check=False
+    ).stdout
+    if changed.strip():
+        print("This tests what is committed. Your uncommitted changes are not included.", file=sys.stderr)
     try:
         results = prove(a.path)
     except RuntimeError as e:

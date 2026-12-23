@@ -45,6 +45,13 @@ DEP_AUDIT = re.compile(
     r"pip[-_]audit|(?:npm|pnpm|yarn)(?: npm)? audit|osv-scanner|dependency-review|trivy|snyk", re.IGNORECASE
 )
 BUILD = re.compile(r"(?:npm|pnpm|yarn) run build|docker build|python3? -m build|uv build|next build|vite build")
+# Reads commits. `gitleaks dir` and `--no-git` only read the files that are there now.
+HISTORY = re.compile(
+    r"gitleaks-action|gitleaks[\"']?(?:\s+-\S+)*\s+(?:git|detect)\b(?!.*(?:--no-git|--staged|--pre-commit))",
+    re.IGNORECASE,
+)
+# Asking a tool for its version, or listing tests, checks nothing.
+IDLE = re.compile(r"\s(?:--version|--help|--collect-only|--co|-V|version|help)\s*$|\s--collect-only\b")
 # Installing a tool, or downloading it, is not running it.
 SETUP = re.compile(
     r"\b(?:pip3?|pipx|uv|npm|pnpm|yarn|brew|apt|apt-get|go|cargo)\b[^\n]*?\s(?:install|add|sync|ci|i)\b"
@@ -224,7 +231,7 @@ def step_text(step: dict) -> str:
     text = re.sub(r"^\s*#.*$", "", text, flags=re.MULTILINE)
     text = re.sub(r"\bSKIP=\S+", "", text)  # SKIP=gitleaks means gitleaks does NOT run
     parts = re.split(r"\n|&&|;", text.replace("\\\n", " "))
-    return "\n".join(p for p in parts if not SETUP.search(p))
+    return "\n".join(p for p in parts if not SETUP.search(p) and not IDLE.search(p))
 
 
 def never(cond) -> bool:
@@ -243,6 +250,15 @@ def excused(job: dict, step: dict, pattern: re.Pattern) -> bool:
         return True
     lines = [ln for ln in str(step.get("run", "")).splitlines() if pattern.search(ln)]
     return bool(lines) and all(re.search(r"\|\|(?!\s*exit [1-9])", ln) for ln in lines)
+
+
+def piped(job: dict, step: dict, pattern: re.Pattern) -> bool:
+    """True if the check is piped into something else, which can hide a failure."""
+    defaults = job.get("defaults")
+    if "bash" in f"{step.get('shell')} {defaults}" or "pipefail" in str(step.get("run")):
+        return False  # GitHub turns pipefail on when a step asks for bash
+    lines = [ln for ln in str(step.get("run", "")).splitlines() if pattern.search(ln)]
+    return bool(lines) and all(re.search(r"[^|]\|[^|]", ln[pattern.search(ln).start() :]) for ln in lines)  # type: ignore[union-attr]
 
 
 # ---------------------------------------------------------------- local gates
@@ -354,12 +370,7 @@ def check_hooks(r: Repo) -> list[Check]:
     gate = "Push"
     push = r.hooks_at("pre-push", SECRETS)
     # The stock gitleaks hook scans staged changes. At push time nothing is staged.
-    real = [
-        h
-        for h in push
-        if "gitleaks" not in h["text"].lower()
-        or (h["own_entry"] and not re.search(r"--staged|--pre-commit|gitleaks protect", h["text"]))
-    ]
+    real = [h for h in push if "gitleaks" not in h["text"].lower() or (h["own_entry"] and HISTORY.search(h["text"]))]
     skips = [h for h in real if "gitleaks" in h["text"].lower() and not h["always"]]
     if real and len(skips) == len(real):
         out.append(
@@ -378,7 +389,7 @@ def check_hooks(r: Repo) -> list[Check]:
                 gate,
                 "ok",
                 "history is scanned at push"
-                if any(h["own_entry"] for h in real)
+                if any(HISTORY.search(h["text"]) for h in real)
                 else "changed files are scanned at push",
             )
         )
@@ -388,7 +399,9 @@ def check_hooks(r: Repo) -> list[Check]:
                 "push-secrets",
                 gate,
                 "broken",
-                "gitleaks runs at push but only looks at staged files, and nothing is staged then",
+                "gitleaks runs at push but doesn't read the history"
+                if any(h["own_entry"] for h in push)
+                else "gitleaks runs at push but only looks at staged files, and nothing is staged then",
                 'Give the push hook its own entry: gitleaks git --redact --log-opts="--all -m" .',
             )
         )
@@ -474,6 +487,16 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
                     "Remove continue-on-error or the `||` part.",
                 )
             )
+        elif all(excused(j, s, pattern) or piped(j, s, pattern) for _, j, s in hits):
+            out.append(
+                Check(
+                    cid,
+                    gate,
+                    "unknown",
+                    f"{name} is piped into another command, which can hide a failure: {hits[0][0]}",
+                    "Add `shell: bash` to that step, or drop the pipe.",
+                )
+            )
         elif all(depends(j) or depends(s) for _, j, s in hits):
             out.append(
                 Check(
@@ -495,7 +518,16 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
             for _, job, _ in find(SECRETS)
             for s in steps(job)
         )
-        if not full:
+        texts = [step_text(s) for _, _, s in find(SECRETS)]
+        if all("gitleaks" in t.lower() and not HISTORY.search(t) for t in texts):
+            out[-1] = Check(
+                "ci-secrets",
+                gate,
+                "broken",
+                "gitleaks runs in CI but doesn't read the history",
+                "Use `gitleaks git`, not `gitleaks dir`.",
+            )
+        elif not full:
             out[-1] = Check(
                 "ci-secrets",
                 gate,
@@ -510,7 +542,7 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
     if not builds:
         out.append(Check("ci-build", gate, "na", "no build step found"))
     else:
-        checks = {n.split(":", 1)[1] for p in (TESTS, SECRETS, DEP_AUDIT) for n, _, _ in find(p)}
+        checks = [(*n.split(":", 1), s) for p in (TESTS, SECRETS, DEP_AUDIT) for n, _, s in find(p)]
 
         def waits(hit):
             """Every check runs earlier: in a job this one needs, or in a step above it."""
@@ -522,10 +554,13 @@ def check_ci(r: Repo, public: bool | None) -> list[Check]:
                 if n not in seen:
                     seen.add(n)
                     todo += map(str, as_list(jobs(pr[wf]).get(n, {}).get("needs")))
-            above = steps(job)[: steps(job).index(step)]
-            if any(TESTS.search(step_text(s)) for s in above):
-                seen.add(jname)
-            return checks <= seen
+            above = []
+            for s in steps(job):
+                if s is step:
+                    break
+                above.append(id(s))
+            # A job can't wait for another workflow, so only this one counts.
+            return all(id(s) in above if j == jname else j in seen for w, j, s in checks if w == wf)
 
         good = all(map(waits, builds))
         out.append(
@@ -922,19 +957,26 @@ def check_github(r: Repo, name: str, info: dict) -> list[Check]:
         )
     )
 
-    worked, runs = gh(f"repos/{name}/actions/runs?branch={branch}&event=push&status=completed&per_page=10")
+    worked, runs = gh(f"repos/{name}/actions/runs?branch={branch}&event=push&per_page=30")
     runs = (
         [x for x in (runs or {}).get("workflow_runs", []) if x.get("path", "").startswith(".github/")] if worked else []
     )
     if runs:
-        last = runs[0].get("conclusion")
-        word = {"success": "ok", "cancelled": "unknown"}.get(last, "broken")
+        # Several workflows run on one push. The newest push is green only if all of them are.
+        latest: dict = {}
+        for x in runs:
+            if x.get("head_sha") == runs[0].get("head_sha"):
+                latest.setdefault(x.get("path"), x.get("conclusion"))
+        bad = {k: v for k, v in latest.items() if v not in ("success", "skipped", "neutral")}
+        unsure = all(v in (None, "cancelled") for v in bad.values())
+        word = "ok" if not bad else "unknown" if unsure else "broken"
+        last = ", ".join(f"{Path(str(k)).name} {v or 'still running'}" for k, v in (bad or latest).items())
         out.append(
             Check(
                 "main-green",
                 gate,
                 word,
-                f"last run on {branch}: {last}",
+                f"latest push to {branch}: {last}",
                 "" if word == "ok" else "Find out why before letting agents build on it.",
             )
         )
@@ -964,13 +1006,15 @@ def check_github(r: Repo, name: str, info: dict) -> list[Check]:
             Check(
                 "deps-stuck",
                 gate,
-                "broken" if stuck else "unknown" if odd else "ok",
-                f"Dependabot is at its limit and opens nothing new: {listed(stuck)}"
+                "unknown" if stuck or odd else "ok",
+                f"Dependabot may have stopped, it is at its limit for version updates: {listed(stuck)}"
                 if stuck
                 else "couldn't match Dependabot's open pull requests to its limits"
                 if odd
                 else "Dependabot isn't blocked by old pull requests",
-                "Merge or close the old ones." if stuck else "",
+                "Security updates have their own limit, so count the others. Merge or close the old ones."
+                if stuck
+                else "",
             )
         )
     return out
