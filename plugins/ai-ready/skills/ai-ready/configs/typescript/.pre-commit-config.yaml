@@ -1,0 +1,65 @@
+# Runs at commit and at push. Set up once per copy of the repo: uvx pre-commit install
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+    hooks:
+      - id: no-commit-to-branch
+        args: [--branch, main]
+      - id: check-added-large-files
+        args: [--maxkb=500]
+        exclude: package-lock\.json$
+      - id: detect-private-key
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # v8.30.1
+    hooks:
+      # Commit: look at what is staged.
+      - id: gitleaks
+      # Push: nothing is staged by now, so the stock hook would scan nothing. Scan the history.
+      - id: gitleaks
+        alias: gitleaks-history
+        name: gitleaks (full history)
+        entry: gitleaks git --redact --verbose .
+        # Without this, adding a key and removing it again before you push skips the scan.
+        always_run: true
+        stages: [pre-push]
+
+  - repo: local
+    hooks:
+      - id: no-env-files
+        name: no .env files (only .env.example)
+        language: fail
+        entry: .env files must never be committed. Only .env.example is allowed.
+        files: (^|/)\.env(\..*)?$
+        exclude: (^|/)\.env\.example$
+      - id: prettier
+        name: prettier
+        language: system
+        entry: npx --no-install prettier --write
+        files: \.(ts|tsx|js|jsx|json|css|md)$
+        exclude: package-lock\.json$
+      - id: eslint
+        name: eslint
+        language: system
+        entry: npx --no-install eslint --max-warnings 0
+        files: \.(ts|tsx|js|jsx)$
+      - id: types
+        name: type check
+        language: system
+        entry: npx --no-install tsc --noEmit
+        files: \.(ts|tsx)$
+        pass_filenames: false
+      - id: tests
+        name: fast tests
+        language: system
+        entry: npm test
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

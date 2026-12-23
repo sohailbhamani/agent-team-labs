@@ -1,0 +1,2 @@
+# New releases wait a week, so an agent can't install a package published a minute ago.
+exclude-newer = "7 days"

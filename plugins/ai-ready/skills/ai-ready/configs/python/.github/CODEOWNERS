@@ -1,0 +1,11 @@
+# Changes to the gates themselves always need a person. Replace @your-team.
+# Only enforced if the rules for main require review from code owners.
+/.github/                 @your-team
+/.pre-commit-config.yaml  @your-team
+/.gitleaks.toml           @your-team
+/.gitleaksignore          @your-team
+/osv-scanner.toml         @your-team
+/uv.toml                  @your-team
+/AGENTS.md                @your-team
+/CLAUDE.md                @your-team
+/.claude/                 @your-team

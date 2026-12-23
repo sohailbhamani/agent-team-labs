@@ -1,0 +1,12 @@
+{
+  "name": "agent-team-labs",
+  "description": "Working with AI agents on real code, one step at a time.",
+  "owner": { "name": "Sohail Bhamani" },
+  "plugins": [
+    {
+      "name": "ai-ready",
+      "source": "./plugins/ai-ready",
+      "description": "Lab 0. Audit a repo and make it ready for AI agents."
+    }
+  ]
+}

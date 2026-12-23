@@ -1,0 +1,7 @@
+{
+  "name": "ai-ready",
+  "description": "Audit a repo and make it ready for AI agents: hooks, CI, secret scanning, dependency safety and agent instructions.",
+  "version": "0.1.0",
+  "author": { "name": "Sohail Bhamani" },
+  "license": "MIT"
+}
