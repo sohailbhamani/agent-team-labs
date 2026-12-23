@@ -27,6 +27,7 @@ It changes nothing and doesn't run the repo's code. No `uv`? Use `python3` with 
 
 Then check it. It reads config files, so it can be wrong. For everything it calls NOT WORKING, look at the file yourself and confirm. Look for what it can't see:
 - Tests that exist but check nothing, or that CI never reaches.
+- CI that can't start, for example because an action's version doesn't exist. Open the last few runs and confirm the jobs ran.
 - Another CI system, or hooks run by another tool.
 - Instructions in AGENTS.md or CLAUDE.md that are no longer true. Do the commands and paths exist?
 - Whether the required checks on GitHub include every CI job, and who can bypass them.
@@ -41,14 +42,16 @@ Say what you confirmed and what you couldn't check. No score.
 
 ## 2. Plan
 
-Offer a short plan with one pull request per gate, skipping what already works:
+Offer a short plan, skipping what already works. If CI on main is broken, repair just what stops it running and get that merged first, or every other pull request will show as failed.
 
-1. Secrets: `.gitignore`, the .env block, gitleaks at commit and over the history at push
-2. Hooks: lint, format, types, tests at push, no commits to main
-3. CI: the five jobs plus `all-green`
-4. Dependencies: lockfile, weekly updates with a 7-day wait, minimum release age
-5. Instructions: AGENTS.md and CODEOWNERS
-6. GitHub settings: rules for main, alerts, push protection
+One pull request each:
+
+1. Hooks: `.gitignore`, the .env block, gitleaks at commit and over the history at push, lint, format, types, tests at push, no commits to main
+2. CI: a job each for the commit hooks, the secret scan, the tests and the dependency audit, a build if there is something to build, and `all-green`. Its first job runs the hooks, so merge those first
+3. Dependencies: lockfile, weekly updates with a 7-day wait, minimum release age. The wait can move recent packages back a version. List any that move, and check none of them brings back a known vulnerability
+4. Instructions: AGENTS.md and CODEOWNERS
+
+Then the GitHub settings: rules for main, alerts, push protection.
 
 Get a yes on the plan before changing anything.
 
@@ -67,9 +70,11 @@ For each gate, on its own branch:
    It plants a fake secret, a `.env` and a failing test in a throwaway copy whose only remote is a local folder. It runs this repo's own hooks and tests, with the person's access and network, so only use it on code they trust. "Can't tell" is not a pass. Find out why.
 4. Show the change and the proof, then open the pull request after a yes.
 
+The tests at push run on the files in the folder, not on the commit being pushed. Uncommitted changes can hide a failure, so CI has the last word.
+
 Hooks have to be installed on every copy of the repo. Put `uvx pre-commit install` in the setup steps, and say so in AGENTS.md.
 
-**CI is proven only when it goes red.** After it's merged, offer to open a small pull request with a failing test, show that it can't merge, and close it.
+**CI is proven only when it goes red.** Offer to open a small pull request, branched from the CI one, with a failing test in it. Show `all-green` fail, then close it. If main is protected, show that GitHub won't let it merge.
 
 **GitHub settings:** show the exact change, ask, then apply it with `gh`. For main: require a pull request, require `all-green`, block force pushes and deletion, and leave the bypass list empty. Working alone? You can't approve your own pull request, so require zero approvals. The checks still have to pass. With a team, require one approval and review from code owners.
 

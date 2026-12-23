@@ -389,7 +389,7 @@ def check_hooks(r: Repo) -> list[Check]:
                 gate,
                 "broken",
                 "gitleaks runs at push but only looks at staged files, and nothing is staged then",
-                "Give the push hook its own entry: gitleaks git --redact .",
+                'Give the push hook its own entry: gitleaks git --redact --log-opts="--all -m" .',
             )
         )
     else:
@@ -804,6 +804,7 @@ def scan_history(r: Repo) -> Check:
                 "--redact",
                 "--no-banner",
                 "--ignore-gitleaks-allow",
+                "--log-opts=--all -m",
                 "-c",
                 str(t / "rules.toml"),
                 "-i",

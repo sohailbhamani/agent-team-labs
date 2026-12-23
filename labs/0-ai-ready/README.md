@@ -54,6 +54,8 @@ Every one of these fooled me.
 
 **The fix had a hole in it too.** That second hook gets skipped when a push changes no files overall. If you add a key, remove it in the next commit and then push, the key goes up and nothing looks at it. The hook needs `always_run: true`, and I only know that because a reviewer caught it while I was putting this page together.
 
+**There was a second hole.** By default the scan skips merge commits, so a key added while resolving a merge is never read. A fresh Claude found that one when I pointed it at a test repo with nothing but this plugin. Both fixes are in the configs now.
+
 **The hooks were in the repo and not installed.** Git shares the config file but not the hooks themselves. Every new copy needs `pre-commit install`, and that includes every copy an agent makes for itself.
 
 **Dependabot had stopped and never said so.** It will only keep so many pull requests open at once. My limit was 5, and most of my repos had 5 to 7 old ones sitting there since June, so nothing new had been opened for months.

@@ -1,6 +1,6 @@
 # Contributing
 
-The best thing you can send is **something that looked fine and wasn't**. If a gate fooled you, open an issue with the smallest config that shows it.
+The most useful report is a config file the audit gets wrong. Open an issue with the smallest version that shows the problem.
 
 ## Set up
 

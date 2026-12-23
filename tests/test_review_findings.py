@@ -105,6 +105,22 @@ def test_other_remote_branches_are_scanned(repo, tmp_path):  # noqa: F811
     assert result(tmp_path / "cloned", scan=True)["history"].status == "broken"
 
 
+@needs_gitleaks
+def test_secret_added_inside_a_merge_is_found(repo):  # noqa: F811
+    d = repo({"a": "1"})
+    git(d, "checkout", "-qb", "side")
+    git(d, "commit", "-qm", "side", "--allow-empty")
+    git(d, "checkout", "-q", "main")
+    git(d, "commit", "-qm", "main", "--allow-empty")
+    git(d, "merge", "-q", "--no-commit", "--no-ff", "side")
+    (d / "k.txt").write_text('aws_key = "AKIA' + 'Z7QX3NFT5LRW2KJD"\n')
+    git(d, "add", "-A")
+    git(d, "commit", "-qm", "merge")
+    plain = subprocess.run(["gitleaks", "git", "--redact", "--no-banner", "."], cwd=d, check=False, capture_output=True)
+    assert plain.returncode == 0  # the default scan misses it, which is why the configs pass -m
+    assert result(d, scan=True)["history"].status == "broken"
+
+
 # ---- CI that looks right
 
 
