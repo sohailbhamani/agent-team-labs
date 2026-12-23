@@ -131,10 +131,18 @@ def test_secret_added_inside_a_merge_is_found(repo):  # noqa: F811
         ("run: pip install pytest && pytest", "ok"),
         ("run: pytest || echo failed", "broken"),
         ("run: pytest || exit 1", "ok"),
+        ("run: pytest && coverage report || true", "broken"),
+        ("run: git ls-files | xargs pytest", "ok"),
         ("{run: pytest, if: false}", "missing"),
         ("{run: pytest, if: \"github.event_name == 'push'\"}", "unknown"),
         ("run: make ci", "unknown"),
         ("run: pytest --version", "missing"),
+        ("run: pytest --co -q", "missing"),
+        ("run: pytest -k version", "ok"),
+        ("run: pytest --cov", "ok"),
+        ("{run: pytest | tee log, shell: sh}", "unknown"),
+        ("{run: pytest | tee log, shell: 'bash {0}'}", "unknown"),
+        ("run: |\n        pip install pytest\n        pytest | tee log", "unknown"),
         ("run: pytest --collect-only -q", "missing"),
         ("run: pytest | tee log", "unknown"),
         ("{run: pytest | tee log, shell: bash}", "ok"),
@@ -241,11 +249,21 @@ def test_dependabot_with_its_own_branch_names(repo, monkeypatch):  # noqa: F811
 
 
 @pytest.mark.parametrize(
-    "cmd,status", [("gitleaks dir .", "broken"), ("gitleaks git .", "ok"), ("gitleaks detect --no-git", "broken")]
+    "cmd,status",
+    [
+        ("gitleaks dir .", "broken"),
+        ("gitleaks git .", "ok"),
+        ("gitleaks detect --no-git", "broken"),
+        ("gitleaks --config x.toml git .", "ok"),
+        ("gitleaks version", "missing"),
+        ("gitleaks detect --no-git=true", "broken"),
+        ('"$GITLEAKS" git .', "ok"),
+    ],
 )
 def test_history_scan_must_read_history(repo, cmd, status):  # noqa: F811
-    assert result(repo({".husky/pre-push": cmd + "\n"}))["push-secrets"].status == status
-    body = f"    steps:\n    - {{uses: actions/checkout@v7, with: {{fetch-depth: 0}}}}\n    - run: {cmd}\n"
+    if status != "missing":
+        assert result(repo({".husky/pre-push": cmd + "\n"}))["push-secrets"].status == status
+    body = f"    steps:\n    - {{uses: actions/checkout@v7, with: {{fetch-depth: 0}}}}\n    - run: '{cmd}'\n"
     assert ci(repo, body, "ci")["ci-secrets"].status == status
 
 
@@ -255,6 +273,8 @@ def test_build_before_a_later_check_in_the_same_job(repo):  # noqa: F811
 
 
 def test_one_green_workflow_does_not_hide_a_red_one(repo, monkeypatch):  # noqa: F811
+    d = repo({})
+
     def runs(*pairs):
         return {
             "workflow_runs": [
@@ -266,9 +286,10 @@ def test_one_green_workflow_does_not_hide_a_red_one(repo, monkeypatch):  # noqa:
         (runs(("security", "success"), ("ci", "failure")), "broken"),
         (runs(("security", "skipped"), ("ci", "success")), "ok"),
         (runs(("security", "success"), ("ci", None)), "unknown"),
+        (runs(("security", "skipped")), "unknown"),
     ):
-        monkeypatch.setattr(A, "gh", lambda p, d=data: (True, d) if "/runs" in p else (False, ""))
-        r = {c.id: c for c in A.check_github(A.Repo(repo({}, status)), "o/r", {})}
+        monkeypatch.setattr(A, "gh", lambda p, x=data: (True, x) if "/runs" in p else (False, ""))
+        r = {c.id: c for c in A.check_github(A.Repo(d), "o/r", {})}
         assert r["main-green"].status == status
 
 
@@ -288,3 +309,39 @@ def test_linked_package_outside_the_repo_is_not_reachable(tmp_path):
     (d / "node_modules/shared").symlink_to(outside)
     P.prove(d)
     assert not (outside / "written").exists()
+
+
+def test_staged_scan_split_over_two_lines(repo):  # noqa: F811
+    d = repo({".husky/pre-push": "gitleaks git \\\n  --pre-commit --staged\n"})
+    assert result(d)["push-secrets"].status == "broken"
+
+
+def test_history_scan_and_full_checkout_in_different_jobs(repo):  # noqa: F811
+    body = (
+        "    steps:\n    - {uses: actions/checkout@v7, with: {fetch-depth: 0}}\n    - run: gitleaks dir .\n"
+        "  k:\n    steps:\n    - uses: actions/checkout@v7\n    - run: gitleaks git .\n"
+    )
+    assert ci(repo, body)["ci-secrets"].status == "broken"
+
+
+def test_build_in_its_own_workflow(repo):  # noqa: F811
+    d = repo(
+        {
+            ".github/workflows/t.yml": "on: pull_request\njobs: {t: {steps: [{run: pytest}]}}\n",
+            ".github/workflows/b.yml": "on: pull_request\njobs: {b: {steps: [{run: npm run build}]}}\n",
+        }
+    )
+    assert result(d)["ci-build"].status == "unknown"
+
+
+def test_prove_needs_the_repos_tools(tmp_path):
+    d = make(tmp_path, GOOD_COMMIT, GOOD_PUSH)
+    (d / "package.json").write_text("{}")
+    git(d, "add", "-A")
+    git(d, "commit", "-qm", "js")
+    assert results(d) == [P.UNSURE]
+
+
+def test_colon_in_a_workflow_file_name(repo):  # noqa: F811
+    d = repo({".github/workflows/ci:tests.yml": "on: pull_request\njobs: {t: {steps: [{run: pytest}]}}\n"})
+    assert result(d)["ci-tests"].status == "ok"
