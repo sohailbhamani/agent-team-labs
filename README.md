@@ -34,14 +34,14 @@ uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plug
 
 | Lab | What you do | What you get |
 |---|---|---|
-| **0** | **[Get your repo ready](labs/0-ai-ready/README.md)** | Put the gates in place that keep quality up when agents write the code |
-| 1 | Find, fix, review | Agents find a vulnerability and fix it. A different agent reviews. *Next* |
-| 2 | Build features | Two kinds of agent farm, and when to use each. *Planned* |
-| 3 | Work together in Discord | Agents hand off work, ask questions and get your approval. *Planned* |
-| 4 | Memory | What one agent learns, they can all find. *Planned* |
-| 5 | Gather information | Agents watch what's new and feed the rest. *Planned* |
+| **1** | **[Get your repo ready](labs/1-ai-ready/README.md)** | Put the gates in place that keep quality up when agents write the code |
+| 2 | Find, fix, review | Agents find a vulnerability and fix it. A different agent reviews. *Next* |
+| 3 | Build features | Two kinds of agent farm, and when to use each. *Planned* |
+| 4 | Work together in Discord | Agents hand off work, ask questions and get your approval. *Planned* |
+| 5 | Memory | What one agent learns, they can all find. *Planned* |
+| 6 | Gather information | Agents watch what's new and feed the rest. *Planned* |
 
-Do Lab 0 first. The other labs need those checks in place.
+Do Lab 1 first. The other labs need those checks in place.
 
 ## How a change gets through
 

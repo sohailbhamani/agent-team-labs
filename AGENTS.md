@@ -1,6 +1,6 @@
 # Agent Team Labs
 
-Hands-on labs for working with AI agents on real code. Lab 0 is a Claude Code plugin that audits a repo and makes it ready for agents.
+Hands-on labs for working with AI agents on real code. Lab 1 is a Claude Code plugin that audits a repo and makes it ready for agents.
 
 ## Commands
 - Install: `uv sync && uvx pre-commit install`
