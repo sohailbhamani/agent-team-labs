@@ -24,6 +24,12 @@ There is no sample app. You install the plugin in Claude Code and point it at a 
 
 You approve a plan before anything changes, and each fix comes back as its own pull request.
 
+If you don't want the plugin, you can run [the audit script](plugins/ai-ready/skills/ai-ready/scripts/audit.py) by itself from inside your repo. It needs [uv](https://docs.astral.sh/uv/), and it doesn't change anything.
+
+```
+uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plugins/ai-ready/skills/ai-ready/scripts/audit.py .
+```
+
 ## The labs
 
 | Lab | What you do | What you get |
