@@ -6,7 +6,7 @@
     {
       "name": "ai-ready",
       "source": "./plugins/ai-ready",
-      "description": "Lab 0. Audit a repo and make it ready for AI agents."
+      "description": "Lab 1. Audit a repo and make it ready for AI agents."
     }
   ]
 }

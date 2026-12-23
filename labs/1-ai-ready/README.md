@@ -1,4 +1,4 @@
-# Lab 0. Get your repo ready for agents
+# Lab 1. Get your repo ready for agents
 
 Back in September I went through all 42 of my own repos to see what was checking the code. These are personal projects and none of it is from work.
 
@@ -98,4 +98,4 @@ Your code goes to Claude the way it would in any session. If the scan finds a ke
 - [JavaScript and TypeScript](../../plugins/ai-ready/skills/ai-ready/configs/typescript)
 - [AGENTS.md](../../plugins/ai-ready/skills/ai-ready/configs/AGENTS.md)
 
-Lab 1 is next. Agents find a vulnerability and fix it, and a different agent reviews the fix.
+Lab 2 is next. Agents find a vulnerability and fix it, and a different agent reviews the fix.
