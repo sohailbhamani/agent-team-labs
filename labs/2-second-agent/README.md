@@ -1,5 +1,7 @@
 # Lab 2. Get a real second opinion
 
+https://github.com/user-attachments/assets/df54d5b6-bb1d-4c99-8b0d-d79af7519a75
+
 After one of my agents fixed a security problem by updating a package, every check passed and it looked done. It turned out the update had broken something else in the project, and none of my checks noticed.
 
 A second agent caught it, but that only started working for me once I stopped running multiple agents off one shared memory. They all knew the same things, so they all missed the same things.
