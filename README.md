@@ -35,8 +35,8 @@ uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plug
 | Lab | What you do | What you get |
 |---|---|---|
 | **1** | **[Get your repo ready](labs/1-ai-ready/README.md)** | Put the gates in place that keep quality up when agents write the code |
-| 2 | Find, fix, review | Agents find a vulnerability and fix it. A different agent reviews. *Next* |
-| 3 | Build features | Two kinds of agent farm, and when to use each. *Planned* |
+| **2** | **[Get a real second opinion](labs/2-second-agent/README.md)** | A reviewer with its own memory, plus models from other labs, looks for what's wrong with a change |
+| 3 | Build features | Two kinds of agent farm, and when to use each. *Next* |
 | 4 | Work together in Discord | Agents hand off work, ask questions and get your approval. *Planned* |
 | 5 | Memory | What one agent learns, they can all find. *Planned* |
 | 6 | Gather information | Agents watch what's new and feed the rest. *Planned* |

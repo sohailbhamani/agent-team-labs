@@ -12,7 +12,13 @@ Back in September I went through all 42 of my own repos to see what was checking
 
 Dependabot alerts were off on every one of them. A dependency scan turned up 283 known vulnerabilities, 122 of them high or critical, and I had agents writing code in these repos the whole time.
 
-I can't review code as fast as agents write it. The checks have to live in the repo, and in a lot of mine they didn't. This is the setup I landed on, packaged as a Claude Code plugin so you can run it on yours. I am still rolling it out to the rest of mine.
+I can't review code as fast as agents write it, so the checks have to live in the repo. In this lab you set those checks up on a repo you already have. You'll learn how to
+
+- stop leaked keys and broken code before they get committed or pushed
+- run the same checks again on every pull request, where nobody can skip them
+- keep agents from installing a package that came out five minutes ago
+- write the one file that tells an agent how your repo works
+- test your checks, because some of mine weren't doing anything
 
 ## Run it
 
@@ -22,65 +28,158 @@ Install the plugin in Claude Code.
 /plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
 ```
 
-Then open a repo and ask for it.
-
-> Audit this repo and make it ready for agents.
-
-It audits first and shows you what it found. The useful part is usually a check you already have that turns out to do nothing. You approve a plan before it changes anything, and each fix comes back as its own pull request.
-
-You will need git and [uv](https://docs.astral.sh/uv/). With [gitleaks](https://github.com/gitleaks/gitleaks) installed it can look through your history for keys, and with the [GitHub CLI](https://cli.github.com/) logged in it can read your branch protection settings. There are configs for Python and for JavaScript and TypeScript, since that is what my repos are written in.
-
-### Without the plugin
-
-The audit is [one Python script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py) and you can run it by itself from inside your repo. It reads files and doesn't run your code.
+If you don't want the plugin, you can run [the audit script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py) by itself from inside your repo. You get the same list of problems, but the plugin is what fixes them.
 
 ```
 uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plugins/ai-ready/skills/ai-ready/scripts/audit.py .
 ```
 
-You get the same list of problems. The plugin is what fixes them.
+With the plugin, open a repo and ask for it.
 
-## The gates
+> Audit this repo and make it ready for agents.
 
-| Gate | What it stops |
-|---|---|
-| **Instructions** | An agent guessing. A short AGENTS.md says how to build and test, what's off limits, and what has fooled people before |
-| **Commit**, seconds | Secrets, `.env` files, bad formatting, type errors, commits to main |
-| **Push**, a minute or two | Secrets anywhere in the history, broken tests |
-| **CI**, every pull request | The same checks again, plus a dependency audit. Build runs only if everything else passes |
-| **Review** | Mistakes the author can't see. A different model reads it, then a person |
-| **Merge** | Red pull requests |
-| **Every week** | Old dependencies. New releases wait 7 days. Dependabot's security fixes don't |
+It shows you what it found before it changes anything. The useful part is usually a check you already have that turns out to do nothing. You approve a plan, and each fix comes back as its own pull request.
 
-The commit and push hooks are mostly there for speed. Anyone can skip them with `--no-verify`, and a fresh clone doesn't have them until somebody installs them, so CI runs the same checks again. You also have to tell GitHub that CI is required. If you don't, the merge button still works on a red pull request.
+You will need git and [uv](https://docs.astral.sh/uv/). With [gitleaks](https://github.com/gitleaks/gitleaks) installed it can look through your history for keys, and with the [GitHub CLI](https://cli.github.com/) logged in it can read your branch protection settings. There are configs for Python and for JavaScript and TypeScript, since that is what my repos are written in.
 
-## What I got wrong
+The rest of this page goes through each check, the file it lives in and what I got wrong with it. The examples are from the Python setup.
 
-### Secret scanning
+## Check every commit
+
+The first check runs on your machine every time you or an agent commits. It takes a few seconds and stops keys, `.env` files, bad formatting, type errors and anything going straight to main.
+
+It all lives in a file called `.pre-commit-config.yaml` at the top of your repo. This is a small part of mine.
+
+```yaml
+- repo: https://github.com/pre-commit/pre-commit-hooks
+  rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # v6.0.0
+  hooks:
+    - id: no-commit-to-branch
+      args: [--branch, main]
+    - id: detect-private-key
+```
+
+Each `id` is one check. The long number after `rev` is the exact version of the tool, so it can't change under you.
+
+The file does nothing until you turn it on. Run this once in your repo.
+
+```
+uvx pre-commit install
+```
+
+That part got me. The file is in the repo, but the hooks it turns on sit in `.git` and don't get cloned. An agent that clones its own copy to work in has no checks at all until something runs that command, so put it in your setup steps.
+
+## Check every push
+
+The next one runs when you push. It takes a minute or two, so this is where the tests go, along with a scan of your whole history for keys. It's in the same file.
+
+```yaml
+- id: gitleaks
+  alias: gitleaks-history
+  name: gitleaks (full history)
+  entry: gitleaks git --redact --verbose --log-opts="--all -m" .
+  always_run: true
+  stages: [pre-push]
+```
 
 I had gitleaks running on push and it always passed. The stock hook only looks at staged files, and by the time you push there is nothing staged, so it was scanning nothing. While I was building this lab the audit found the same setup in another one of my repos.
 
-The fix is a second hook that scans the whole history, and I got that wrong too. Pre-commit skips a hook when a push has no changed files overall, so you can commit a key, delete it in the next commit, push both, and the scan never runs. Setting `always_run: true` takes care of that. Then it turned out gitleaks skips merge commits unless you pass it `-m`. The [config](../../plugins/ai-ready/skills/ai-ready/configs/python/.pre-commit-config.yaml) has both.
+The `entry` line fixes that by scanning the history. `always_run` is there because pre-commit skips a hook when a push has no changed files overall. You could commit a key, delete it in the next commit, push both, and the scan would never run. The `-m` is there because gitleaks skips merge commits without it.
 
-### Hooks nobody installed
+## Check every pull request
 
-The pre-commit config is in the repo, but the hooks themselves sit in `.git` and don't get cloned. An agent that clones its own copy to work in has no hooks at all until something runs `pre-commit install`.
+Anyone can skip the first two with `--no-verify`, and that includes an agent. CI runs the same checks on GitHub, where they can't. It also looks for packages with known vulnerabilities.
 
-### Dependabot
+This one is `.github/workflows/ci.yml`. The part to look at is the last job.
 
-Dependabot stops opening version updates once too many are already open. Security fixes have a separate limit. Mine was set to 5, and most of the repos had 5 to 7 sitting there from around June, so it had gone quiet months earlier. I cleared them out and the next batch was 79 pull requests in one day. The agents rolled those into 22, one per repo, and tested and merged them that way.
+```yaml
+all-green:
+  if: always()
+  needs: [hooks, secrets, tests, dependencies, build]
+```
 
-I would also read the advisory before taking the version somebody hands you. For a cross-spawn vulnerability my agents were told to go to 8.0.0, a new major version. One of them looked it up and the fix had landed in 7.1.0.
+It only passes if every other job did, so it's the only one you have to tell GitHub about. If you skip that, the merge button still works on a red pull request.
 
-### CI
+In your repo go to Settings, then Rules, then Rulesets, and add a branch ruleset for main. Turn on these three.
 
-I kept getting failure emails about main when nothing was broken. Two pull requests had merged close together and the second run cancelled the first. I still cancel old runs on branches, just not on main.
+- Require a pull request before merging
+- Require status checks to pass, and add `all-green`
+- Block force pushes
+
+I got two things wrong here. I kept getting failure emails about main when nothing was broken, because two pull requests had merged close together and the second run cancelled the first. I still cancel old runs on branches, just not on main.
 
 I also had a condition in a workflow that was supposed to keep pull requests from forks off my own runners. A pull request can change the workflow that checks it, so anybody could have deleted that line. On a private repo you can turn off workflows from forks in the settings, and I would keep your own runners away from public repos completely.
 
-## Test the gates
+## Slow down new packages
 
-The plugin has a script that tries to get bad changes through. It clones your repo into a temp folder with a local remote, commits a fake key, a `.env` and a failing test, and tells you what got stopped. Your real hooks and tests run when it does this, with your access and your network, so don't use it on a repo you don't trust.
+Agents install packages without thinking much about it, and a bad release often gets caught in the first few days. I make everything new wait a week.
+
+For Python that's one line in a file called `uv.toml`.
+
+```toml
+exclude-newer = "7 days"
+```
+
+The JavaScript version goes in [`.npmrc`](../../plugins/ai-ready/skills/ai-ready/configs/typescript/.npmrc).
+
+Dependabot handles the updates after that. It opens a pull request each week for whatever is out of date, and it uses `.github/dependabot.yml`.
+
+```yaml
+schedule:
+  interval: weekly
+cooldown:
+  default-days: 7
+open-pull-requests-limit: 5
+```
+
+The `cooldown` is the same one week wait. Security fixes don't wait for it.
+
+Watch that last line. Dependabot stops opening version updates once that many are already open. Most of my repos had 5 to 7 sitting there from around June, so it had gone quiet months earlier. I cleared them out and the next batch was 79 pull requests in one day. The agents rolled those into 22, one per repo, and tested and merged them that way.
+
+I would also read the advisory before taking the version somebody hands you. For a cross-spawn vulnerability my agents were told to go to 8.0.0, a new major version. One of them looked it up and the fix had landed in 7.1.0.
+
+## Tell agents how the repo works
+
+An agent that doesn't know how to run your tests will guess. `AGENTS.md` is a plain text file at the top of your repo that tells it, and Claude Code reads it at the start of every session if you don't have a `CLAUDE.md`. If you do have one, put the same things in it.
+
+This is part of [the one for this repo](../../AGENTS.md).
+
+```
+## Commands
+- Install: `uv sync && uvx pre-commit install`
+- Test: `uv run pytest`
+
+## Rules
+- Never commit to main. Open a pull request.
+- Never skip hooks (`--no-verify`) or switch off a check to get to green.
+
+## Traps
+- Installing a tool in CI is not running it. The audit has to tell them apart.
+```
+
+Keep it short and only put in what an agent can't work out from the code. The traps are the most useful part. When something fools an agent, write it down there so it doesn't fool the next one.
+
+## Test your checks
+
+A check can be green and still not be doing anything. My gitleaks one was. This script tries to get bad changes through and tells you what got stopped.
+
+```
+uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plugins/ai-ready/skills/ai-ready/scripts/prove.py .
+```
+
+This is what it says about this repo.
+
+```
+stopped      a secret, at commit
+stopped      a secret, at push (commit check skipped)
+stopped      a .env file, at commit
+stopped      a failing test, at push
+stopped      a commit straight to main
+```
+
+If any of yours say `NOT STOPPED`, that check isn't doing anything. The plugin runs this for you after each fix.
+
+It works in a temp copy of your repo with a fake key, and nothing gets pushed anywhere real. Your own hooks and tests do run, with your access and your network, so don't use it on a repo you don't trust.
 
 CI needs an actual pull request. Open one with a test that fails and see if GitHub will let you merge it.
 
@@ -96,8 +195,10 @@ Your code goes to Claude the way it would in any session. If the scan finds a ke
 
 ## Copy the configs
 
+If you'd rather set this up by hand, these are the full files.
+
 - [Python](../../plugins/ai-ready/skills/ai-ready/configs/python)
 - [JavaScript and TypeScript](../../plugins/ai-ready/skills/ai-ready/configs/typescript)
 - [AGENTS.md](../../plugins/ai-ready/skills/ai-ready/configs/AGENTS.md)
 
-Lab 2 is next. Agents find a vulnerability and fix it, and a different agent reviews the fix.
+None of this catches a change that passes every check and is still wrong. [Lab 2](../2-second-agent/README.md) gets a second agent to look for those.
