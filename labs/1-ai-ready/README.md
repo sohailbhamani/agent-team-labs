@@ -201,4 +201,4 @@ If you'd rather set this up by hand, these are the full files.
 - [JavaScript and TypeScript](../../plugins/ai-ready/skills/ai-ready/configs/typescript)
 - [AGENTS.md](../../plugins/ai-ready/skills/ai-ready/configs/AGENTS.md)
 
-None of this catches a change that passes every check and is still wrong. Lab 2 is next, and it gets a second agent to look for those.
+None of this catches a change that passes every check and is still wrong. [Lab 2](../2-second-agent/README.md) gets a second agent to look for those.

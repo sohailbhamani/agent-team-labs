@@ -7,6 +7,11 @@
       "name": "ai-ready",
       "source": "./plugins/ai-ready",
       "description": "Lab 1. Audit a repo and make it ready for AI agents."
+    },
+    {
+      "name": "second-agent",
+      "source": "./plugins/second-agent",
+      "description": "Lab 2. Fix a vulnerability, then have a separate agent check the fix."
     }
   ]
 }
