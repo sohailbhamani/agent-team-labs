@@ -1,0 +1,7 @@
+{
+  "name": "second-agent",
+  "description": "Get a real second opinion on a change. Fix a vulnerability in your repo, then have a separate reviewer look for what's wrong with the fix.",
+  "version": "0.1.0",
+  "author": { "name": "Sohail Bhamani" },
+  "license": "MIT"
+}

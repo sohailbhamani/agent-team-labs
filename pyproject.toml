@@ -26,4 +26,4 @@ line-length = 120
 "**/scripts/*.py" = ["E501"]
 
 [tool.mypy]
-files = ["plugins/ai-ready/skills/ai-ready/scripts"]
+files = ["plugins/ai-ready/skills/ai-ready/scripts", "plugins/second-agent/skills/second-agent/scripts"]
