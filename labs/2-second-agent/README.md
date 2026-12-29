@@ -126,4 +126,4 @@ If the problem is real, fix it and send it back one more time. If that round tur
 
 The reviewer is told to work in a copy and leave your code alone, but nothing stops it from changing something. Check your branch when it's done. It also runs your code to test it, so don't use it on a repo you don't trust.
 
-Lab 3 is next. It's about letting a group of agents build a whole feature, and those agents don't get the memory of the one running them either.
+[Lab 3](../3-agent-team/README.md) lets a group of agents build a whole feature, and those agents don't get the memory of the one running them either.

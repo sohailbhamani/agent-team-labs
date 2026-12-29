@@ -12,7 +12,7 @@
 
 I run a team of AI agents on my own projects and they write code every day. These labs are how I set that up, in the order I would do it. There's no one right way to do this and it changes fast, so keep what works for you and drop the rest.
 
-There is no sample app. You install the plugin in Claude Code and point it at a repo you already have.
+You install a plugin in Claude Code and point it at a repo you already have. Lab 3 builds something new, so it comes with a small app to start from.
 
 This works in a terminal, and the Claude app has one built in.
 
@@ -38,8 +38,8 @@ uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plug
 |---|---|---|
 | **1** | **[Get your repo ready](labs/1-ai-ready/README.md)** | Put the gates in place that keep quality up when agents write the code |
 | **2** | **[Get a real second opinion](labs/2-second-agent/README.md)** | A reviewer with its own memory, plus models from other labs, looks for what's wrong with a change |
-| 3 | Build features | A few agents build one feature together. *Next* |
-| 4 | Work together in Discord | Agents hand off work, ask questions and get your approval. *Planned* |
+| **3** | **[Build a feature with a team of agents](labs/3-agent-team/README.md)** | A live map of earthquakes and weather, built by a few agents at once |
+| 4 | Work together in Discord | Agents hand off work, ask questions and get your approval. *Next* |
 | 5 | Memory | What one agent learns, they can all find. *Planned* |
 | 6 | Gather information | Agents watch what's new and feed the rest. *Planned* |
 

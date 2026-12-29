@@ -12,6 +12,11 @@
       "name": "second-agent",
       "source": "./plugins/second-agent",
       "description": "Lab 2. Fix a vulnerability, then have a separate agent check the fix."
+    },
+    {
+      "name": "agent-team",
+      "source": "./plugins/agent-team",
+      "description": "Lab 3. Split a feature across a few agents and put it back together."
     }
   ]
 }
