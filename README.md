@@ -10,12 +10,14 @@
   <a href="LICENSE"><img src="https://img.shields.io/github/license/sohailbhamani/agent-team-labs?color=EB691F" alt="MIT license"></a>
 </p>
 
-I run a team of AI agents on my own projects and they write code every day. These labs are how I set that up, in the order I would do it.
+I run a team of AI agents on my own projects and they write code every day. These labs are how I set that up, in the order I would do it. There's no one right way to do this and it changes fast, so keep what works for you and drop the rest.
 
 There is no sample app. You install the plugin in Claude Code and point it at a repo you already have.
 
+This works in a terminal, and the Claude app has one built in.
+
 ```
-/plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
+claude plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
 ```
 
 <p align="center">
@@ -36,7 +38,7 @@ uv run https://raw.githubusercontent.com/sohailbhamani/agent-team-labs/main/plug
 |---|---|---|
 | **1** | **[Get your repo ready](labs/1-ai-ready/README.md)** | Put the gates in place that keep quality up when agents write the code |
 | **2** | **[Get a real second opinion](labs/2-second-agent/README.md)** | A reviewer with its own memory, plus models from other labs, looks for what's wrong with a change |
-| 3 | Build features | Two kinds of agent farm, and when to use each. *Next* |
+| 3 | Build features | A few agents build one feature together. *Next* |
 | 4 | Work together in Discord | Agents hand off work, ask questions and get your approval. *Planned* |
 | 5 | Memory | What one agent learns, they can all find. *Planned* |
 | 6 | Gather information | Agents watch what's new and feed the rest. *Planned* |

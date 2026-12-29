@@ -17,11 +17,13 @@ Do [Lab 1](../1-ai-ready/README.md) first. This one is for the mistakes those ch
 
 ## Run it
 
-Install the plugin in Claude Code.
+You can do this lab in the Claude app or in the terminal. Start by installing the plugin.
 
 ```
-/plugin install second-agent --marketplace sohailbhamani/agent-team-labs
+claude plugin install second-agent --marketplace sohailbhamani/agent-team-labs
 ```
+
+Run it in a terminal. The Claude app has one built in, in the Code tab. If it can't find `claude`, [install it for the terminal](https://code.claude.com/docs/en/quickstart) first, because the app has its own copy that the terminal doesn't see. Then start a new session so Claude picks up the plugin.
 
 If you don't want the plugin, you can run [the review script](../../plugins/second-agent/skills/second-agent/scripts/review.py) by itself from the branch you want checked. It needs [uv](https://docs.astral.sh/uv/) and an [OpenRouter](https://openrouter.ai) key in `OPENROUTER_API_KEY`.
 
@@ -63,6 +65,8 @@ The last two settings are the ones that matter here. `omitClaudeMd: true` leaves
 
 My reviewer gets the branch, the branch it's merging into, and one sentence on what was supposed to be fixed. I leave out how it was fixed and what was tested, because a reviewer that hears why something is safe tends to go along with it. If the change doesn't make sense without an explanation, that belongs in the code or the pull request anyway.
 
+![What the reviewer gets: the branch, the branch it is merging into, one sentence on what was meant to be fixed, and its own memory. What it doesn't get: your conversation, your CLAUDE.md, Claude's saved notes, how it was fixed and what was tested.](../../assets/lab2-reviewer.svg)
+
 ## Ask it to break something
 
 If all you say is "review this", you mostly get your own change described back to you. I ask it to find what the change broke, and I tell it where to look.
@@ -82,6 +86,8 @@ I also ask for the command and the output with every finding. That way I can run
 A cross-model review is when a model from a different lab checks the work. You'll also hear it called an adversarial review, because the reviewer is there to poke holes in it. I do this all the time. Claude writes something and GPT reviews it, or the other way around, and they catch different things. On one update, GPT found an outdated lockfile and Claude found a conflict with another package.
 
 I use a script for this. It sends the same change to a few models at once through OpenRouter, and each one comes back with its own list of problems. One key gets you all of them.
+
+![One change goes to three models from different labs, GPT, Gemini and DeepSeek. Each comes back with its own list of problems. Two of them found the same problem, so look at that one first.](../../assets/lab2-cross-model.svg)
 
 Run this from the branch you want checked. Put what the change is meant to fix in the quotes, and change the model names if you want different ones.
 

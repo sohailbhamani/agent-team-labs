@@ -2,7 +2,7 @@
 
 https://github.com/user-attachments/assets/0605d020-1dfb-417f-9b9f-d5074c55e393
 
-Back in September I went through all 42 of my own repos to see what was checking the code. These are personal projects and none of it is from work.
+Back in September 2026 I went through all 42 of my own repos to see what was checking the code. These are personal projects and none of it is from work.
 
 | | Repos that had it |
 |---|---|
@@ -22,11 +22,13 @@ I can't review code as fast as agents write it, so the checks have to live in th
 
 ## Run it
 
-Install the plugin in Claude Code.
+You can do this lab in the Claude app or in the terminal. Start by installing the plugin.
 
 ```
-/plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
+claude plugin install ai-ready --marketplace sohailbhamani/agent-team-labs
 ```
+
+Run it in a terminal. The Claude app has one built in, in the Code tab. If it can't find `claude`, [install it for the terminal](https://code.claude.com/docs/en/quickstart) first, because the app has its own copy that the terminal doesn't see. Then start a new session so Claude picks up the plugin.
 
 If you don't want the plugin, you can run [the audit script](../../plugins/ai-ready/skills/ai-ready/scripts/audit.py) by itself from inside your repo. You get the same list of problems, but the plugin is what fixes them.
 
@@ -40,9 +42,13 @@ With the plugin, open a repo and ask for it.
 
 It shows you what it found before it changes anything. The useful part is usually a check you already have that turns out to do nothing. You approve a plan, and each fix comes back as its own pull request.
 
+![The audit running on a small repo. It finds a secret scan that checks nothing, hooks that aren't installed and tests that don't run at push.](../../assets/audit.svg)
+
 You will need git and [uv](https://docs.astral.sh/uv/). With [gitleaks](https://github.com/gitleaks/gitleaks) installed it can look through your history for keys, and with the [GitHub CLI](https://cli.github.com/) logged in it can read your branch protection settings. There are configs for Python and for JavaScript and TypeScript, since that is what my repos are written in.
 
 The rest of this page goes through each check, the file it lives in and what I got wrong with it. The examples are from the Python setup.
+
+![Three checks between an agent and main. Commit takes a few seconds and stops keys, .env files, bad formatting and type errors. Push takes a minute or two and runs the tests and a scan of the whole history for keys. A pull request runs all of it again on GitHub, looks for unsafe packages, and nobody can skip it.](../../assets/lab1-checks.svg)
 
 ## Check every commit
 
