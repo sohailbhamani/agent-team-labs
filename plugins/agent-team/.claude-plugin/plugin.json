@@ -1,0 +1,7 @@
+{
+  "name": "agent-team",
+  "description": "Build a feature with a group of agents. Split the work, give each agent its own copy of the repo, and check it before it merges.",
+  "version": "0.1.0",
+  "author": { "name": "Sohail Bhamani" },
+  "license": "MIT"
+}
