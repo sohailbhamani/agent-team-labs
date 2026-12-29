@@ -1,5 +1,7 @@
 # Lab 3. Build a feature with a team of agents
 
+https://github.com/user-attachments/assets/f2ab665a-c8d9-4ae4-9597-46373435fb20
+
 I set up my first team of agents at the beginning of 2026, and until late September they all worked in the same copy of the repo. A copy can only have one branch open at a time. One agent would switch to a new branch while the others were still working, and the files would change on all of them in the middle of what they were doing.
 
 The fix was to give each agent its own copy of the repo, using git worktrees. That stopped them from stepping on each other, and then I could work on everything else it takes to get one finished feature out of a group of agents.
